@@ -25,7 +25,7 @@
   <script src="assets/vendor/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3"></script>
   <script src="assets/config.js"></script>
-  <script src="js/supabase-backend.js?v=15.6.94"></script>
+  <script src="js/supabase-backend.js?v=15.6.95"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
   <style>
@@ -61,7 +61,10 @@
     .action-btn-sticker { background: #ffffff !important; color: #1f78ff !important; border-color: #1f78ff !important; }
     .action-btn-sticker:hover { background: #1f78ff !important; color: #ffffff !important; border-color: #1f78ff !important; }
 
-    /* v15.6.94: calm compact actions in the daily donor table */
+    /* v15.6.95 Donor Reaction Dashboard */
+.rx-dashboard{border-color:#f0cfaa}.rx-dashboard .blood-summary-heading h2{color:#98501c}.rx-dash-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.rx-dash-tile{background:#fff4e7;border:1px solid #f0cfaa;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:4px;color:#854514}.rx-dash-tile strong{font-size:1.4rem}.rx-dash-grades{grid-template-columns:repeat(5,minmax(0,1fr))}.rx-dash-cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px}.rx-dash-cat{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #e6e6e6;padding:5px 0}.rx-dash-status{font-size:.85rem;color:#80501f}.rx-dash-heading{font-size:.9rem;font-weight:700;margin:12px 0 6px}.rx-dashboard [hidden]{display:none!important}@media(max-width:700px){.rx-dash-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rx-dash-grades{grid-template-columns:repeat(5,minmax(0,1fr))}.rx-dash-grades .rx-dash-tile{padding:6px;font-size:.75rem}.rx-dash-cats{grid-template-columns:1fr}}
+
+/* v15.6.94: calm compact actions in the daily donor table */
     .cnmi-visit-actions{display:flex;flex-wrap:nowrap;align-items:center;gap:7px;white-space:nowrap}
     .cnmi-visit-actions .btn{padding:6px 11px;font-size:13px;font-weight:600;border-radius:9px;line-height:1.3;min-height:34px}
     .cnmi-action-primary{background:#f1f8ff!important;border:1px solid #b5d8f5!important;color:#17628c!important}
@@ -2216,6 +2219,18 @@ button.advance-summary-chip.active{ outline:2px solid #84adff; outline-offset:1p
           </div>
           <div class="blood-summary-note" id="dash-blood-note" hidden></div>
         </div>
+        <section class="blood-summary-panel rx-dashboard" aria-label="Donor Reaction วันนี้">
+          <div class="blood-summary-heading"><h2>Donor Reaction วันนี้</h2><button type="button" class="btn btn-sm btn-outline-secondary" onclick="loadReactionDashboard()">รีเฟรช</button></div>
+          <div id="dash-rx-status" class="rx-dash-status" role="status" aria-live="polite">กำลังโหลด...</div>
+          <div id="dash-rx-content" hidden>
+            <div class="rx-dash-grid" id="dash-rx-totals"></div>
+            <div class="rx-dash-heading">ระดับความรุนแรง (สูงสุดต่อราย)</div><div class="rx-dash-grid rx-dash-grades" id="dash-rx-grades"></div>
+            <div id="dash-rx-grade-note" class="rx-dash-status"></div>
+            <div class="rx-dash-heading">ประเภท Reaction (เลือกได้หลายประเภท)</div><div class="rx-dash-cats" id="dash-rx-cats"></div>
+            <div class="rx-dash-status mt-2" id="dash-rx-rate"></div>
+          </div>
+        </section>
+
       </section>
 
       <section class="page-section" id="page-donor-search">
@@ -3869,7 +3884,9 @@ function showPage(pageName) {
 }
 
   if (pageName === "dashboard") {
+    const dateEl=document.getElementById("table-date"); if(dateEl)dateEl.value=getLocalDateInputValue();
     loadTable();
+    loadReactionDashboard();
   }
 
   if (pageName === "preload") {
@@ -4325,6 +4342,8 @@ function saveSession(token, user) {
 }
 
 function clearSession() {
+  reactionDashSeq++;
+  const rxContent=document.getElementById("dash-rx-content");if(rxContent)rxContent.hidden=true;
   currentToken = "";
   currentUser = null;
 
@@ -5566,6 +5585,56 @@ Donor ID: ${res.donorId || "รอเติมจาก AI-LIS"}
       }
     }
 
+    // v15.6.95: aggregate donor reactions without modifying existing records.
+    let reactionDashSeq = 0;
+    function summarizeReactionDashboard(rows, visits, date) {
+      const donors = new Map(), cats = new Map(), products = {wb:new Set(),sdp:new Set(),other:new Set()};
+      const norm = x => String(x ?? '').trim();
+      const keyFor = r => norm(r.identity_key) ? 'identity:'+norm(r.identity_key) : norm(r.donor_id) ? 'donor:'+norm(r.donor_id) : norm(r.dn) ? 'dn:'+norm(r.dn) : 'record:'+r.id;
+      const byDn = new Map(visits.filter(v=>norm(v.dn)).map(v=>[norm(v.dn),v]));
+      const eligible = new Set(), bags = new Set();
+      for(const v of visits) {
+        const bag=norm(v.bag).toUpperCase();
+        if(v.status==='ผ่าน' && bag && bag!=='-') {bags.add(bag); if(norm(v.dn)) eligible.add(norm(v.dn));}
+      }
+      const matchedBags = new Set();
+      for(const r of rows) {
+        const key=keyFor(r), f=r.form_data||{}, grade=Number(r.severity_grade), v=norm(r.donation_date)===date?byDn.get(norm(r.dn)):null;
+        const validGrade=Number.isInteger(grade)&&grade>=1&&grade<=5?grade:0;
+        donors.set(key,Math.max(donors.get(key)||0,validGrade));
+        const product=norm(f.product).toLowerCase(), aph=norm(f.apheresisType).toLowerCase();
+        const kind=product==='whole blood'?'wb':product==='apheresis'?(aph==='sdp'?'sdp':'other'):v?.donationKind==='Whole Blood'?'wb':v?.donationKind==='Platelet (SDP)'?'sdp':'other';
+        products[kind].add(key);
+        let labels=Object.entries(f.categories||{}).filter(([,a])=>Array.isArray(a)&&a.length).map(([k])=>REACTION_CATEGORY_LABELS[k]||k);
+        if(!labels.length) labels=norm(r.reaction_type).split(' + ').filter(Boolean);
+        if(!labels.length) labels=['ไม่ระบุประเภท'];
+        for(const label of labels){if(!cats.has(label))cats.set(label,new Set());cats.get(label).add(key);}
+        if(v && eligible.has(norm(r.dn))) matchedBags.add(norm(v.bag).toUpperCase());
+      }
+      const grades=[0,0,0,0,0,0];for(const grade of donors.values()) grades[grade]++;
+      return {total:donors.size,wb:products.wb.size,sdp:products.sdp.size,other:products.other.size,grades,categories:[...cats].map(([label,set])=>[label,set.size]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])),bags:bags.size,matched:matchedBags.size};
+    }
+    async function loadReactionDashboard() {
+      const seq=++reactionDashSeq, token=currentToken, date=getLocalDateInputValue();
+      const status=document.getElementById('dash-rx-status'), content=document.getElementById('dash-rx-content');
+      if(!status||!content||!token)return;
+      content.hidden=true;status.textContent='กำลังโหลด Donor Reaction...';
+      try {
+        const [res, visits]=await Promise.all([apiCall('getDailyDonorReactions',{targetDate:date}),apiCall('getRecentVisitsFast',{targetDate:date})]);
+        if(seq!==reactionDashSeq||token!==currentToken)return;
+        if(res?.status!=='success'||!Array.isArray(res.reactions))throw new Error(res?.message||'โหลด Reaction ไม่สำเร็จ');
+        const visitsOk=Array.isArray(visits);
+        const a=summarizeReactionDashboard(res.reactions,visitsOk?visits:[],date);
+        const tile=(label,n)=>`<div class="rx-dash-tile"><span>${escapeHtml(label)}</span><strong>${n}</strong></div>`;
+        document.getElementById('dash-rx-totals').innerHTML=[['ผู้เกิด Reaction (ราย)',a.total],['Whole Blood',a.wb],['Platelet (SDP)',a.sdp],['อื่นๆ / ไม่ระบุ',a.other]].map(([l,n])=>tile(l,n)).join('');
+        document.getElementById('dash-rx-grades').innerHTML=a.grades.slice(1).map((n,i)=>tile('Grade '+(i+1),n)).join('');
+        document.getElementById('dash-rx-grade-note').textContent=a.grades[0]?'ไม่ระบุ Grade '+a.grades[0]+' ราย':'';
+        document.getElementById('dash-rx-cats').innerHTML=a.categories.map(([l,n])=>`<div class="rx-dash-cat"><span>${escapeHtml(l)}</span><strong>${n} ราย</strong></div>`).join('')||'<span>ไม่พบ Reaction วันนี้</span>';
+        document.getElementById('dash-rx-rate').textContent=visitsOk&&a.bags?'อัตราต่อถุงที่ออกเลขวันนี้ (Reaction วันเดียวกันที่จับคู่ DN ได้): '+(100*a.matched/a.bags).toFixed(2)+'% ('+a.matched+'/'+a.bags+') · รวมเจาะไม่เต็ม · ไม่ใช่ KPI ยืนยัน': 'อัตรา: ยังไม่มีข้อมูลถุงที่ใช้คำนวณ';
+        status.textContent=date+' · นับรายไม่ซ้ำในยอดรวม';content.hidden=false;
+      } catch(err){if(seq===reactionDashSeq&&token===currentToken){status.textContent='โหลด Donor Reaction ไม่สำเร็จ กรุณากดรีเฟรช';console.warn('reaction dashboard',err);}}
+    }
+
     function updateDashboard(data) {
       const total = data.length;
       const pass = data.filter(row => row.status === "ผ่าน").length;
@@ -6662,7 +6731,7 @@ function getVisitFullAddress(row = {}) {
       const cats=reactionCategorySummary(formData);if(!cats.length&&!diagnosis){showSuccessPopup('กรุณาระบุ Donor Reaction','เลือกชนิดอาการอย่างน้อย 1 รายการ หรือกรอก Diagnosis');return;}if(!reactionDate){showSuccessPopup('กรุณาเลือกวันที่','ระบุวันที่เกิดอาการก่อนบันทึก');return;}if(!(grade>=1&&grade<=5)){showSuccessPopup('กรุณาเลือก Severity','เลือก Grade 1–5 ตามแบบฟอร์ม');return;}
       const symptoms=Object.values(formData.categories||{}).flat().join(' · '),care=[...(formData.care||[]),document.getElementById('reaction-action')?.value?.trim()||''].filter(Boolean).join(' · ');
       const payload={identityKey:row._reactionIdentityKey||reactionIdentityKey(row),identityType:row.identityType||'thai',dn:String(row.dn||''),donationDate:document.getElementById('reaction-donation-date')?.value||null,donorId:String(row.donorId||''),bagNumber:(row.bag&&row.bag!=='-')?String(row.bag):'',reactionDate,reactionTime:document.getElementById('reaction-time')?.value||'',reactionType:cats.join(' + ')||diagnosis,severity:grade<=1?'เล็กน้อย':grade<=3?'ปานกลาง':'รุนแรง',severityGrade:grade,diagnosis,symptoms,actionTaken:care,outcome:document.getElementById('reaction-outcome')?.value||'',note:document.getElementById('reaction-note')?.value||'',physicianName:document.getElementById('reaction-physician-name')?.value||'',physicianDate:document.getElementById('reaction-physician-date')?.value||null,formData,retrospective:!!document.getElementById('reaction-retrospective')?.checked};
-      try{setButtonBusy('reaction-save-btn',true,'กำลังบันทึก...');const res=await apiCall('saveDonorReaction',{data:JSON.stringify(payload)});if(!res||res.status!=='success'){showSuccessPopup('บันทึก Reaction ไม่สำเร็จ',res?.message||'เกิดข้อผิดพลาด');return;}bootstrap.Modal.getInstance(document.getElementById('donorReactionModal'))?.hide();showSuccessPopup('บันทึก Donor Reaction แล้ว',`${row.name||'ผู้บริจาค'} · ${cats.join(' + ')||diagnosis} · Grade ${grade}${payload.retrospective?' · บันทึกย้อนหลัง':''}`);if(currentVisitDetailRow&&reactionIdentityKey(currentVisitDetailRow)===payload.identityKey)loadDonorReactionHistory(currentVisitDetailRow).catch(()=>{});}catch(err){showSuccessPopup('บันทึก Reaction ไม่สำเร็จ',err.message||String(err));}finally{setButtonBusy('reaction-save-btn',false);}
+      try{setButtonBusy('reaction-save-btn',true,'กำลังบันทึก...');const res=await apiCall('saveDonorReaction',{data:JSON.stringify(payload)});if(!res||res.status!=='success'){showSuccessPopup('บันทึก Reaction ไม่สำเร็จ',res?.message||'เกิดข้อผิดพลาด');return;}bootstrap.Modal.getInstance(document.getElementById('donorReactionModal'))?.hide();showSuccessPopup('บันทึก Donor Reaction แล้ว',`${row.name||'ผู้บริจาค'} · ${cats.join(' + ')||diagnosis} · Grade ${grade}${payload.retrospective?' · บันทึกย้อนหลัง':''}`);if(document.getElementById("page-dashboard")?.classList.contains("active"))loadReactionDashboard();if(currentVisitDetailRow&&reactionIdentityKey(currentVisitDetailRow)===payload.identityKey)loadDonorReactionHistory(currentVisitDetailRow).catch(()=>{});}catch(err){showSuccessPopup('บันทึก Reaction ไม่สำเร็จ',err.message||String(err));}finally{setButtonBusy('reaction-save-btn',false);}
     }
 
     async function loadScreeningAttemptHistory(dn) {
