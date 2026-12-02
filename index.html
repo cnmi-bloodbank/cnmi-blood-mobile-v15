@@ -25,7 +25,7 @@
   <script src="assets/vendor/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3"></script>
   <script src="assets/config.js"></script>
-  <script src="js/supabase-backend.js?v=15.6.95"></script>
+  <script src="js/supabase-backend.js?v=15.6.97"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
   <style>
@@ -61,8 +61,8 @@
     .action-btn-sticker { background: #ffffff !important; color: #1f78ff !important; border-color: #1f78ff !important; }
     .action-btn-sticker:hover { background: #1f78ff !important; color: #ffffff !important; border-color: #1f78ff !important; }
 
-    /* v15.6.95 Donor Reaction Dashboard */
-.rx-dashboard{border-color:#f0cfaa}.rx-dashboard .blood-summary-heading h2{color:#98501c}.rx-dash-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.rx-dash-tile{background:#fff4e7;border:1px solid #f0cfaa;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:4px;color:#854514}.rx-dash-tile strong{font-size:1.4rem}.rx-dash-grades{grid-template-columns:repeat(5,minmax(0,1fr))}.rx-dash-cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px}.rx-dash-cat{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #e6e6e6;padding:5px 0}.rx-dash-status{font-size:.85rem;color:#80501f}.rx-dash-heading{font-size:.9rem;font-weight:700;margin:12px 0 6px}.rx-dashboard [hidden]{display:none!important}@media(max-width:700px){.rx-dash-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rx-dash-grades{grid-template-columns:repeat(5,minmax(0,1fr))}.rx-dash-grades .rx-dash-tile{padding:6px;font-size:.75rem}.rx-dash-cats{grid-template-columns:1fr}}
+    /* v15.6.96: Donor Reaction modern dashboard */
+.rx-dashboard{color:#20364d}.rx-dashboard .blood-summary-heading h2{color:#204b76;font-size:1.1rem}.rx-dashboard .blood-summary-heading{margin-bottom:10px}.rx-refresh{border:1px solid #dbe5ef!important;border-radius:10px!important;color:#41617e!important;background:#fff!important;padding:7px 12px!important}.rx-dash-status{font-size:.78rem;color:#60758a}.rx-dash-grid{display:grid;grid-template-columns:1.25fr repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}.rx-dash-tile{min-width:0;background:#f4f7fb;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:5px;color:#35536f}.rx-dash-tile span{font-size:.83rem;font-weight:600}.rx-dash-tile strong{font-size:1.8rem;line-height:1.15;font-weight:750;font-variant-numeric:tabular-nums}.rx-dash-grid:not(.rx-dash-grades) .rx-dash-tile:first-child{background:#e8efff;color:#254e9e}.rx-dash-grid:not(.rx-dash-grades) .rx-dash-tile:nth-child(2){background:#fff0f2;color:#a43a5a}.rx-dash-grid:not(.rx-dash-grades) .rx-dash-tile:nth-child(3){background:#e7f6f2;color:#216b60}.rx-dash-details{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}.rx-dash-heading{font-size:.88rem;font-weight:700;margin:0 0 8px;color:#304d69}.rx-dash-grades{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0}.rx-dash-grades .rx-dash-tile{padding:9px 4px;text-align:center;align-items:center;border-radius:10px}.rx-dash-grades .rx-dash-tile span{font-size:.73rem}.rx-dash-grades .rx-dash-tile strong{font-size:1.4rem}.rx-dash-grades .rx-dash-tile:nth-child(1){background:#e5f5ed;color:#24664b}.rx-dash-grades .rx-dash-tile:nth-child(2){background:#fff5d9;color:#795b13}.rx-dash-grades .rx-dash-tile:nth-child(3){background:#ffeadb;color:#994814}.rx-dash-grades .rx-dash-tile:nth-child(4){background:#ffe5e8;color:#a12e48}.rx-dash-grades .rx-dash-tile:nth-child(5){background:#f1e6fa;color:#713b91}.rx-dash-cats{display:grid;gap:9px}.rx-dash-cat{display:grid;gap:5px}.rx-cat-label{display:flex;justify-content:space-between;gap:8px;font-size:.82rem;overflow-wrap:anywhere}.rx-cat-label strong{white-space:nowrap}.rx-cat-track{height:7px;background:#e9eef6;border-radius:20px;overflow:hidden}.rx-cat-track i{display:block;height:100%;background:#7797d9;border-radius:20px}.rx-dash-rate{margin-top:14px;border-top:1px solid #e5edf5;padding-top:10px;display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 10px}.rx-dash-rate strong{font-size:1.2rem;color:#254e9e}.rx-dash-rate small{color:#60758a;font-size:.75rem}.rx-dashboard [hidden]{display:none!important}@media(max-width:950px){.rx-dash-details{grid-template-columns:1fr}}@media(max-width:700px){.rx-dash-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rx-dash-grades{grid-template-columns:repeat(5,minmax(0,1fr))}.rx-dash-tile{padding:10px}.rx-dash-tile strong{font-size:1.6rem}}
 
 /* v15.6.94: calm compact actions in the daily donor table */
     .cnmi-visit-actions{display:flex;flex-wrap:nowrap;align-items:center;gap:7px;white-space:nowrap}
@@ -2220,14 +2220,14 @@ button.advance-summary-chip.active{ outline:2px solid #84adff; outline-offset:1p
           <div class="blood-summary-note" id="dash-blood-note" hidden></div>
         </div>
         <section class="blood-summary-panel rx-dashboard" aria-label="Donor Reaction วันนี้">
-          <div class="blood-summary-heading"><h2>Donor Reaction วันนี้</h2><button type="button" class="btn btn-sm btn-outline-secondary" onclick="loadReactionDashboard()">รีเฟรช</button></div>
+          <div class="blood-summary-heading"><h2>Donor Reaction วันนี้</h2><button type="button" class="btn btn-sm rx-refresh" onclick="loadReactionDashboard()">↻ รีเฟรช</button></div>
           <div id="dash-rx-status" class="rx-dash-status" role="status" aria-live="polite">กำลังโหลด...</div>
           <div id="dash-rx-content" hidden>
             <div class="rx-dash-grid" id="dash-rx-totals"></div>
-            <div class="rx-dash-heading">ระดับความรุนแรง (สูงสุดต่อราย)</div><div class="rx-dash-grid rx-dash-grades" id="dash-rx-grades"></div>
+            <div class="rx-dash-details"><div><div class="rx-dash-heading">Severity <small class="rx-dash-status">· สูงสุดต่อราย</small></div><div class="rx-dash-grid rx-dash-grades" id="dash-rx-grades"></div>
             <div id="dash-rx-grade-note" class="rx-dash-status"></div>
-            <div class="rx-dash-heading">ประเภท Reaction (เลือกได้หลายประเภท)</div><div class="rx-dash-cats" id="dash-rx-cats"></div>
-            <div class="rx-dash-status mt-2" id="dash-rx-rate"></div>
+            </div><div><div class="rx-dash-heading">ประเภท Reaction <small class="rx-dash-status">· เลือกได้หลายประเภท</small></div><div class="rx-dash-cats" id="dash-rx-cats"></div></div></div>
+            <div class="rx-dash-rate" id="dash-rx-rate"></div>
           </div>
         </section>
 
@@ -5586,7 +5586,7 @@ Donor ID: ${res.donorId || "รอเติมจาก AI-LIS"}
     }
 
     // v15.6.95: aggregate donor reactions without modifying existing records.
-    let reactionDashSeq = 0;
+    let reactionDashSeq = 0, reactionDashFlight = null, reactionDashRenderedKey = null;
     function summarizeReactionDashboard(rows, visits, date) {
       const donors = new Map(), cats = new Map(), products = {wb:new Set(),sdp:new Set(),other:new Set()};
       const norm = x => String(x ?? '').trim();
@@ -5615,13 +5615,30 @@ Donor ID: ${res.donorId || "รอเติมจาก AI-LIS"}
       return {total:donors.size,wb:products.wb.size,sdp:products.sdp.size,other:products.other.size,grades,categories:[...cats].map(([label,set])=>[label,set.size]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])),bags:bags.size,matched:matchedBags.size};
     }
     async function loadReactionDashboard() {
+      const key=JSON.stringify([currentToken,getLocalDateInputValue()]);
+      if(reactionDashFlight?.key===key){reactionDashFlight.pending=true;return reactionDashFlight.promise;}
+      const flight={key,pending:false,promise:null};
+      reactionDashFlight=flight;
+      flight.promise=(async()=>{
+        try { await fetchReactionDashboard(key); }
+        finally {
+          if(reactionDashFlight===flight){
+            reactionDashFlight=null;
+            if(flight.pending && key===JSON.stringify([currentToken,getLocalDateInputValue()]) && document.getElementById('page-dashboard')?.classList.contains('active')) loadReactionDashboard();
+          }
+        }
+      })();
+      return flight.promise;
+    }
+    async function fetchReactionDashboard(key) {
       const seq=++reactionDashSeq, token=currentToken, date=getLocalDateInputValue();
       const status=document.getElementById('dash-rx-status'), content=document.getElementById('dash-rx-content');
       if(!status||!content||!token)return;
-      content.hidden=true;status.textContent='กำลังโหลด Donor Reaction...';
+      if(reactionDashRenderedKey!==key)content.hidden=true;
+      status.textContent=content.hidden?'กำลังโหลด Donor Reaction...':'กำลังอัปเดตข้อมูล...';
       try {
-        const [res, visits]=await Promise.all([apiCall('getDailyDonorReactions',{targetDate:date}),apiCall('getRecentVisitsFast',{targetDate:date})]);
-        if(seq!==reactionDashSeq||token!==currentToken)return;
+        const [res, visits]=await Promise.all([apiCall('getDailyDonorReactions',{targetDate:date}),apiCall('getReactionDashboardVisits',{targetDate:date})]);
+        if(seq!==reactionDashSeq||token!==currentToken||date!==getLocalDateInputValue())return;
         if(res?.status!=='success'||!Array.isArray(res.reactions))throw new Error(res?.message||'โหลด Reaction ไม่สำเร็จ');
         const visitsOk=Array.isArray(visits);
         const a=summarizeReactionDashboard(res.reactions,visitsOk?visits:[],date);
@@ -5629,10 +5646,10 @@ Donor ID: ${res.donorId || "รอเติมจาก AI-LIS"}
         document.getElementById('dash-rx-totals').innerHTML=[['ผู้เกิด Reaction (ราย)',a.total],['Whole Blood',a.wb],['Platelet (SDP)',a.sdp],['อื่นๆ / ไม่ระบุ',a.other]].map(([l,n])=>tile(l,n)).join('');
         document.getElementById('dash-rx-grades').innerHTML=a.grades.slice(1).map((n,i)=>tile('Grade '+(i+1),n)).join('');
         document.getElementById('dash-rx-grade-note').textContent=a.grades[0]?'ไม่ระบุ Grade '+a.grades[0]+' ราย':'';
-        document.getElementById('dash-rx-cats').innerHTML=a.categories.map(([l,n])=>`<div class="rx-dash-cat"><span>${escapeHtml(l)}</span><strong>${n} ราย</strong></div>`).join('')||'<span>ไม่พบ Reaction วันนี้</span>';
-        document.getElementById('dash-rx-rate').textContent=visitsOk&&a.bags?'อัตราต่อถุงที่ออกเลขวันนี้ (Reaction วันเดียวกันที่จับคู่ DN ได้): '+(100*a.matched/a.bags).toFixed(2)+'% ('+a.matched+'/'+a.bags+') · รวมเจาะไม่เต็ม · ไม่ใช่ KPI ยืนยัน': 'อัตรา: ยังไม่มีข้อมูลถุงที่ใช้คำนวณ';
-        status.textContent=date+' · นับรายไม่ซ้ำในยอดรวม';content.hidden=false;
-      } catch(err){if(seq===reactionDashSeq&&token===currentToken){status.textContent='โหลด Donor Reaction ไม่สำเร็จ กรุณากดรีเฟรช';console.warn('reaction dashboard',err);}}
+        document.getElementById('dash-rx-cats').innerHTML=a.categories.map(([l,n])=>`<div class="rx-dash-cat"><div class="rx-cat-label"><span>${escapeHtml(l)}</span><strong>${n} ราย</strong></div><div class="rx-cat-track" aria-hidden="true"><i style="width:${a.total?Math.min(100,100*n/a.total):0}%"></i></div></div>`).join('')||'<span>ไม่พบ Reaction วันนี้</span>';
+        document.getElementById('dash-rx-rate').innerHTML=visitsOk&&a.bags?`<strong>${(100*a.matched/a.bags).toFixed(2)}%</strong><small>อัตราต่อถุงที่ออกเลข (${a.matched}/${a.bags}) · จับคู่ DN วันเดียวกัน · รวมเจาะไม่เต็ม · ไม่ใช่ KPI ยืนยัน</small>`:'<small>อัตรา: ยังไม่มีข้อมูลถุงที่ใช้คำนวณ</small>';
+        status.textContent=date+' · นับรายไม่ซ้ำในยอดรวม';reactionDashRenderedKey=key;content.hidden=false;
+      } catch(err){if(seq===reactionDashSeq&&token===currentToken){status.textContent=content.hidden?'โหลด Donor Reaction ไม่สำเร็จ กรุณากดรีเฟรช':'อัปเดตไม่สำเร็จ · แสดงข้อมูลล่าสุดที่โหลดได้';console.warn('reaction dashboard',err);}}
     }
 
     function updateDashboard(data) {

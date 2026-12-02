@@ -39,6 +39,7 @@
     return data;
   }
   const mapUser = p => p ? ({username:p.username,fullName:p.full_name,role:p.role,position:p.position,approvalLevel:p.approval_level,mustChangePassword:!!p.must_change_password,email:p.email}) : null;
+  let reactionRealtimeTimer = null;
   function startRealtime(){
     const sb=init(); if(realtime) return;
     realtime=sb.channel('cnmi-visits-live').on('postgres_changes',{event:'*',schema:'public',table:'visits'},()=>{
@@ -46,7 +47,9 @@
         try{ if(typeof invalidateVisitCache==='function') invalidateVisitCache(); if(typeof loadTable==='function' && document.querySelector('.page-section.active')?.id?.match(/today|print-a4|screening|sticker|certificate|dashboard/)) loadTable(true); if(document.getElementById('page-dashboard')?.classList.contains('active') && typeof loadReactionDashboard==='function')loadReactionDashboard(); }catch(e){console.warn(e);}
       },250);
     }).on('postgres_changes',{event:'*',schema:'public',table:'donor_reactions'},()=>{
-      if(document.getElementById('page-dashboard')?.classList.contains('active') && typeof loadReactionDashboard==='function')loadReactionDashboard();
+      clearTimeout(reactionRealtimeTimer); reactionRealtimeTimer=setTimeout(()=>{
+        if(document.getElementById('page-dashboard')?.classList.contains('active') && typeof loadReactionDashboard==='function')loadReactionDashboard();
+      },250);
     }).subscribe();
   }
   async function visitsForDate(date){
@@ -228,6 +231,14 @@
         const {data:rows,error}=await sb.from('screening_attempts').select('*').eq('dn',dn).order('attempt_no',{ascending:true});
         if(error) throw error;
         return {status:'success',attempts:(rows||[]).map(a=>({attemptNo:Number(a.attempt_no||0),type:a.donor_type||'',group:a.blood_group||'',weight:a.weight||'',bp:a.bp||'',pulse:a.pulse||'',temp:a.temp||'',hb:a.hb||'',status:a.status||'',reason:a.reason||'',bagNumber:a.bag_number||'',bagLot:a.bag_lot||'',screenedAt:thaiTime(a.screened_at),recordedAt:thaiTime(a.recorded_at),username:a.username||'',fullName:a.full_name||'',role:a.role||''}))};
+      }
+      // Dashboard only: retain the existing visit scope, without donor photos or demographics.
+      if(action==='getReactionDashboardVisits'){
+        const date=String(params.targetDate||'');
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return {status:'error',message:'วันที่ไม่ถูกต้อง'};
+        const {data:rows,error}=await sb.from('visits').select('dn,bag_number,donation_kind,screening_status,donors!inner()').eq('visit_date',date).is('voided_at',null).order('created_at',{ascending:false});
+        if(error)throw error;
+        return (rows||[]).map(r=>({dn:r.dn,bag:r.bag_number||'-',donationKind:r.donation_kind||'',status:r.screening_status||'รอคัดกรอง'}));
       }
       if(action==='getDailyDonorReactions'){
         const date=String(params.targetDate||'');
