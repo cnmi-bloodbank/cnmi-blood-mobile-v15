@@ -43,8 +43,10 @@
     const sb=init(); if(realtime) return;
     realtime=sb.channel('cnmi-visits-live').on('postgres_changes',{event:'*',schema:'public',table:'visits'},()=>{
       clearTimeout(realtimeTimer); realtimeTimer=setTimeout(()=>{
-        try{ if(typeof invalidateVisitCache==='function') invalidateVisitCache(); if(typeof loadTable==='function' && document.querySelector('.page-section.active')?.id?.match(/today|print-a4|screening|sticker|certificate|dashboard/)) loadTable(true); }catch(e){console.warn(e);}
+        try{ if(typeof invalidateVisitCache==='function') invalidateVisitCache(); if(typeof loadTable==='function' && document.querySelector('.page-section.active')?.id?.match(/today|print-a4|screening|sticker|certificate|dashboard/)) loadTable(true); if(document.getElementById('page-dashboard')?.classList.contains('active') && typeof loadReactionDashboard==='function')loadReactionDashboard(); }catch(e){console.warn(e);}
       },250);
+    }).on('postgres_changes',{event:'*',schema:'public',table:'donor_reactions'},()=>{
+      if(document.getElementById('page-dashboard')?.classList.contains('active') && typeof loadReactionDashboard==='function')loadReactionDashboard();
     }).subscribe();
   }
   async function visitsForDate(date){
@@ -226,6 +228,17 @@
         const {data:rows,error}=await sb.from('screening_attempts').select('*').eq('dn',dn).order('attempt_no',{ascending:true});
         if(error) throw error;
         return {status:'success',attempts:(rows||[]).map(a=>({attemptNo:Number(a.attempt_no||0),type:a.donor_type||'',group:a.blood_group||'',weight:a.weight||'',bp:a.bp||'',pulse:a.pulse||'',temp:a.temp||'',hb:a.hb||'',status:a.status||'',reason:a.reason||'',bagNumber:a.bag_number||'',bagLot:a.bag_lot||'',screenedAt:thaiTime(a.screened_at),recordedAt:thaiTime(a.recorded_at),username:a.username||'',fullName:a.full_name||'',role:a.role||''}))};
+      }
+      if(action==='getDailyDonorReactions'){
+        const date=String(params.targetDate||'');
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return {status:'error',message:'วันที่ไม่ถูกต้อง'};
+        const reactions=[];
+        for(let offset=0;;offset+=200){
+          const {data:rows,error}=await sb.from('donor_reactions').select('id,identity_key,donor_id,dn,donation_date,reaction_type,severity_grade,form_data').eq('reaction_date',date).order('id',{ascending:true}).range(offset,offset+199);
+          if(error)throw error;
+          reactions.push(...(rows||[]));if(!rows||rows.length<200)break;
+        }
+        return {status:'success',reactions};
       }
       if(action==='getDonorReactions'){
         const identityKey=String(data.identityKey||params.identityKey||'').trim();
