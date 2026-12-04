@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- CNMI Blood Mobile v15.6.25: Locked Person LIS workflow + Bag Lot -->
 <!-- CNMI Blood Mobile v15.6.13: required occupation + last donation input -->
-<!-- CNMI Blood Mobile v15.6.88: collected blood ABO dashboard + duplicate visit audit -->
+<!-- CNMI Blood Mobile v15.6.102: collection outcome + LIS Assistant v2.22 -->
 <html lang="th">
 <head>
   <meta charset="UTF-8">
@@ -25,7 +25,7 @@
   <script src="assets/vendor/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3"></script>
   <script src="assets/config.js"></script>
-  <script src="js/supabase-backend.js?v=15.6.97"></script>
+  <script src="js/supabase-backend.js?v=15.6.102"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
   <style>
@@ -284,6 +284,7 @@
 /* v15.6.92: undercollection is excluded from Whole Blood totals and shown separately. */
 .donation-undercollection{margin-top:13px;padding:12px 14px;background:#fff4e6;border:1px solid #f0ce97;border-radius:12px;color:#7f4b16;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .donation-undercollection strong{font-size:24px;color:#8a4d16}
+.donation-outcomes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:13px}.donation-outcomes .donation-undercollection{margin-top:0;padding:10px;gap:4px}.donation-outcomes .donation-failed{background:#ffe9ee;border-color:#efb9c5;color:#a2354d}.donation-outcomes .donation-failed strong{color:#a2354d}@media(max-width:360px){.donation-outcomes{grid-template-columns:1fr}}
 /* v15.6.91: separated Whole Blood / Platelet (SDP) by ABO; responsive. */
 .donation-product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .donation-product-card{border:1px solid #cbdff7;border-radius:16px;padding:16px;background:#f9fcff;min-width:0}
@@ -1950,7 +1951,7 @@
 /* v15.6.70: Red Cross history is linked by name + surname + DOB; reported citizen ID is reference only */
 /* v15.6.73: AI-LIS style DN = YYMMDD + 4-digit running */
 /* v15.6.74: auto-link advance list attendance + no-show */
-/* v15.6.72: LIS Assistant v2.15 Safe Back + Resume */
+/* v15.6.72: LIS Assistant v2.22 Safe Back + Resume */
 /* v15.6.71: alphanumeric DN + structured FM-CNBBC-063 donor reaction */
 .register-quick-start{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:#f7fbff;border:1px solid #cfe2ff;border-radius:12px;padding:9px 12px;margin:0 0 10px;font-size:.88rem;color:#35536f}
 .register-quick-start strong{color:#174f91}.register-quick-divider{color:#9babbc;font-weight:900}
@@ -2203,7 +2204,7 @@ button.advance-summary-chip.active{ outline:2px solid #84adff; outline-offset:1p
                 <div class="blood-group-tile group-ab"><span>หมู่ AB</span><strong id="dash-wb-ab">0</strong><small>รายการ</small></div>
               </div>
               <p class="donation-product-missing" id="dash-wb-missing" hidden></p>
-              <div class="donation-undercollection"><span>เจาะไม่เต็ม</span><strong id="dash-wb-undercollection">0</strong></div>
+              <div class="donation-outcomes"><div class="donation-undercollection"><span>เจาะไม่เต็ม</span><strong id="dash-wb-undercollection">0</strong></div><div class="donation-undercollection donation-failed"><span>เจาะไม่ได้</span><strong id="dash-wb-failed">0</strong></div></div>
             </section>
             <section class="donation-product-card" aria-label="Platelet (SDP)">
               <div class="donation-product-title"><div><h3>Platelet (SDP)</h3></div><div class="donation-product-count"><strong id="dash-sdp-total">0</strong><small>รายการ</small></div></div>
@@ -2214,7 +2215,7 @@ button.advance-summary-chip.active{ outline:2px solid #84adff; outline-offset:1p
                 <div class="blood-group-tile group-ab"><span>หมู่ AB</span><strong id="dash-sdp-ab">0</strong><small>รายการ</small></div>
               </div>
               <p class="donation-product-missing" id="dash-sdp-missing" hidden></p>
-              <div class="donation-undercollection"><span>เจาะไม่เต็ม</span><strong id="dash-sdp-undercollection">0</strong></div>
+              <div class="donation-outcomes"><div class="donation-undercollection"><span>เจาะไม่เต็ม</span><strong id="dash-sdp-undercollection">0</strong></div><div class="donation-undercollection donation-failed"><span>เจาะไม่ได้</span><strong id="dash-sdp-failed">0</strong></div></div>
             </section>
           </div>
           <div class="blood-summary-note" id="dash-blood-note" hidden></div>
@@ -2368,7 +2369,7 @@ button.advance-summary-chip.active{ outline:2px solid #84adff; outline-offset:1p
               <div class="row g-3 align-items-start">
                 <div class="col-lg-4 col-md-6">
                   <label>Donor ID <span class="text-secondary fw-semibold">(ถ้ามี)</span></label>
-                  <input type="text" id="donor_id" class="form-control" autocomplete="off" maxlength="30" placeholder="เช่น 100-61-40554" oninput="this.dataset.userEdited='1'; this.value=this.value.toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,30);">
+                  <input type="text" id="donor_id" class="form-control" autocomplete="off" maxlength="30" placeholder="เช่น 1006140554 หรือ 10N5630015" oninput="this.dataset.userEdited='1'; this.value=this.value.toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,30);">
                 </div>
 
                 <div class="col-lg-4 col-md-6">
@@ -2600,7 +2601,7 @@ button.advance-summary-chip.active{ outline:2px solid #84adff; outline-offset:1p
                 <a class="btn btn-outline-primary btn-sm" href="CNMI-Scan-Bridge-v1.3.zip" download>ดาวน์โหลด Scan Bridge</a>
               </div>
               <div class="desktop-tool-card">
-                <div class="desktop-tool-name">🧾 LIS Assistant v2.15</div>
+                <div class="desktop-tool-name">🧾 LIS Assistant v2.22</div>
                 <div class="desktop-tool-use">เปิดเมื่อจะนำข้อมูล/ผลคัดกรองไปช่วยกรอก AI-LIS</div>
                 <button type="button" class="btn btn-outline-primary btn-sm" onclick="downloadLisAssistantBundle()">ดาวน์โหลด LIS Assistant</button>
               </div>
@@ -2624,10 +2625,10 @@ button.advance-summary-chip.active{ outline:2px solid #84adff; outline-offset:1p
               <label class="small fw-bold d-block">วันที่สำหรับ Export LIS</label>
               <input id="lis-export-date" type="date" class="form-control form-control-sm" style="width:170px;">
             </div>
-            <button class="btn btn-success" onclick="exportOnlineLisCsv()">ส่งออก LIS CSV สำหรับ Assistant</button>
+            <button class="btn btn-success" onclick="exportOnlineLisCsv()">ส่งออก LIS CSV สำหรับ Assistant</button> <button class="btn btn-outline-danger" onclick="exportOnlineLisCsv(true)">CSV เจาะไม่ได้ / ไม่ส่งตรวจ (ตรวจสอบเอง)</button>
 
           </div>
-          <div class="small text-muted mt-2">กลับ รพ.: ส่งออก CSV → LIS Assistant v2.15 → ทำทีละคนให้จบ · ถ้าลงผิดกด ↩ แก้/ย้อนคนนี้ได้ → ✓ Complete → คนถัดไป</div>
+          <div class="small text-muted mt-2">กลับ รพ.: ส่งออก CSV → LIS Assistant v2.22 → ทำทีละคนให้จบ · ถ้าลงผิดกด ↩ แก้/ย้อนคนนี้ได้ → ✓ Complete → คนถัดไป</div>
           <hr class="my-3">
 
           <div class="advance-import-panel">
@@ -2712,7 +2713,7 @@ button.advance-summary-chip.active{ outline:2px solid #84adff; outline-offset:1p
       <div class="guide-card"><div class="guide-title">🖨️ Scan Bridge</div><p class="guide-step">เปิด Start-CNMI-Scan-Bridge.cmd บนคอมที่ต่อเครื่องสแกนเอกสาร → ใช้สแกนบัตรประชาชน/ใบขับขี่ หรือ Passport (ไม่ใช่เครื่องอ่าน Smart Card) → Passport จะอ่าน MRZ ด้านล่างเพื่อช่วยเติม Passport No. / ชื่อ / วันเกิด / เพศ / สัญชาติ</p></div>
       <div class="guide-card"><div class="guide-title">☰ เมนูด้านซ้าย</div><p class="guide-step">เมนูจะเปิดค้างไว้ตามปกติ ถ้าต้องการพื้นที่หน้าจอเพิ่มให้กด ☰ เพื่อยุบ และกดซ้ำเพื่อขยาย</p></div>
     </div>
-    <div class="guide-note"><strong>LIS Assistant v2.15:</strong> ทำทีละคนให้จบทั้งส่วนที่ 1 และส่วนที่ 2ก่อนเปลี่ยนคน · ถ้าลงผิดกด ↩ แก้/ย้อนเฉพาะคนนี้ได้ · ปิดแล้วเปิด CSV เดิมสามารถ Resume Progress · ผ่านต้องยิง Barcode ถุงให้ตรง Expected Bag · ไม่ผ่าน Auto เฉพาะ 5 ค่า</div>
+    <div class="guide-note"><strong>LIS Assistant v2.22:</strong> ทำทีละคนให้จบทั้งส่วนที่ 1 และส่วนที่ 2ก่อนเปลี่ยนคน · คลิกขวารายการ Complete เพื่อแก้เฉพาะส่วนที่ 1 หรือ 2 ได้ · ปิดแล้วเปิด CSV เดิมสามารถ Resume Progress · ผ่านต้องยิง Barcode ถุงให้ตรง Expected Bag · ไม่ผ่าน Auto เฉพาะ 5 ค่า</div>
   </div>
 </section>
 
@@ -3099,7 +3100,7 @@ button.advance-summary-chip.active{ outline:2px solid #84adff; outline-offset:1p
               <div class="detail-label mt-2">⚠ ประวัติ Donor Reaction</div>
               <div id="vd-reaction-history" class="reaction-history-wrap"></div>
             </div>
-            <div class="col-md-12"><button type="button" class="btn btn-outline-primary" onclick="openDonationMetadataEditorFromDetail()">แก้ไขประเภทการบริจาค / Bag Lot</button><div id="vd-metadata-history" class="small mt-2"></div></div>
+            <div class="col-md-12"><button type="button" class="btn btn-outline-primary" onclick="openDonationMetadataEditorFromDetail()">แก้ไขประเภท / Bag Lot / ผลการเจาะ</button><div id="vd-metadata-history" class="small mt-2"></div></div>
             <div class="col-md-12 d-flex justify-content-end">
               <button type="button" class="btn btn-outline-danger fw-bold" onclick="openDonorReactionFromDetail()">🩹 บันทึก Donor Reaction</button>
             </div>
@@ -3414,8 +3415,8 @@ button.advance-summary-chip.active{ outline:2px solid #84adff; outline-offset:1p
       <select id="dm-kind" class="form-select mb-3"><option value="">-- กรุณาเลือก --</option><option value="Whole Blood">Whole Blood</option><option value="Platelet (SDP)">Platelet Apheresis (SDP)</option></select>
       <label class="form-label" for="dm-lot">Bag Lot</label><input id="dm-lot" class="form-control mb-3" maxlength="150" autocomplete="off" placeholder="สแกนหรือกรอก Bag Lot">
       <label class="form-label" for="dm-collection">ผลการเจาะเก็บ (Whole Blood / Platelet SDP)</label>
-      <select id="dm-collection" class="form-select mb-3"><option value="">ยังไม่ระบุผลการเจาะ</option><option value="complete">เจาะได้ครบ</option><option value="undercollected">เจาะไม่เต็มถุง (Undercollection)</option></select>
-      <div class="form-text mb-3">ถ้าเลือกเจาะไม่เต็ม ระบบจะหักออกจากยอดปกติของผลิตภัณฑ์ที่เลือก แล้วแสดงในแถวเจาะไม่เต็มใต้ Whole Blood หรือ Platelet (SDP) โดยไม่ลบเลขถุง</div>
+      <select id="dm-collection" class="form-select mb-3"><option value="">ยังไม่ระบุผลการเจาะ</option><option value="complete">เจาะได้ครบ</option><option value="undercollected">เจาะไม่เต็มถุง (Undercollection)</option><option value="failed">เจาะไม่ได้ (Failed Collection)</option></select>
+      <label class="form-label" for="dm-lab">การส่งตรวจทางห้องปฏิบัติการ</label><select id="dm-lab" class="form-select mb-3"><option value="">ยังไม่ระบุ</option><option value="sent">ส่งตรวจ</option><option value="not_sent">ไม่ส่งตรวจ</option></select><div class="form-text mb-3">เจาะไม่เต็ม / เจาะไม่ได้ แยกจากยอดปกติ ไม่ลบ DN หรือเลขถุงที่ออกแล้ว · เคสเจาะไม่ได้หรือไม่ส่งตรวจ แยกจาก CSV สำหรับ Auto</div>
       <label class="form-label" for="dm-reason">เหตุผลที่แก้ไข (อย่างน้อย 5 ตัวอักษร)</label><textarea id="dm-reason" class="form-control" rows="2" maxlength="500" placeholder="เช่น บันทึก Lot ไม่ตรงกับฉลากถุงเลือด"></textarea>
       <div class="small text-muted mt-2">โปรดตรวจสอบหมายเลขบนฉลากจริง และตรวจสอบข้อมูลใน Ai-LIS แยกต่างหาก ระบบนี้ไม่ได้แก้ข้อมูล Ai-LIS โดยอัตโนมัติ</div>
     </div><div class="modal-footer"><button class="btn btn-outline-secondary" data-bs-dismiss="modal">ยกเลิก</button><button id="dm-save" class="btn btn-primary" onclick="saveDonationMetadataEditor()">บันทึกการแก้ไข</button></div>
@@ -4011,7 +4012,7 @@ function openVisitActionMenu(event, encodedRow) {
   menu.setAttribute('role', 'menu');
   menu.setAttribute('aria-label', 'คำสั่งเพิ่มเติมของผู้บริจาค');
   const items = [];
-  if (row?.source !== 'lis-import') items.push({label:'ประเภท / Bag Lot / ผลการเจาะ', icon:'🩸', fn:()=>openDonationMetadataEditor(encodedRow)});
+  if (row?.source !== 'lis-import' && ['admin','sup_manager','manager','staff'].includes(currentUser?.role)) items.push({label:'ประเภท / Bag Lot / ผลการเจาะ', icon:'🩸', fn:()=>openDonationMetadataEditor(encodedRow)});
   items.push({label:'บันทึก Donor Reaction', icon:'✚', fn:()=>openDonorReaction(encodedRow)});
   if (String(row?.status||'').trim()==='ไม่ผ่าน' && !rowHasBag(row))
     items.push({label:'ตรวจคัดกรองซ้ำ',icon:'↻',fn:()=>openScreening(encodedRow,true)});
@@ -5509,8 +5510,8 @@ async function resetPasswordWithOtp() {
         document.getElementById(data.identityType === 'passport' ? "passport_number" : "id_card")?.focus();
         return;
       }
-      if (data.donorId && !/^\d{1,16}$/.test(data.donorId)) {
-        alert("Donor ID ต้องเป็นตัวเลขเท่านั้น");
+      if (data.donorId && !/^(?=.{1,30}$)[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/.test(data.donorId)) {
+        alert("Donor ID ใช้ตัวเลขและตัวอักษรอังกฤษได้ (ขีดกลางคั่นได้ สูงสุด 30 ตัว)");
         document.getElementById("donor_id")?.focus();
         return;
       }
@@ -5647,7 +5648,7 @@ Donor ID: ${res.donorId || "รอเติมจาก AI-LIS"}
         document.getElementById('dash-rx-grades').innerHTML=a.grades.slice(1).map((n,i)=>tile('Grade '+(i+1),n)).join('');
         document.getElementById('dash-rx-grade-note').textContent=a.grades[0]?'ไม่ระบุ Grade '+a.grades[0]+' ราย':'';
         document.getElementById('dash-rx-cats').innerHTML=a.categories.map(([l,n])=>`<div class="rx-dash-cat"><div class="rx-cat-label"><span>${escapeHtml(l)}</span><strong>${n} ราย</strong></div><div class="rx-cat-track" aria-hidden="true"><i style="width:${a.total?Math.min(100,100*n/a.total):0}%"></i></div></div>`).join('')||'<span>ไม่พบ Reaction วันนี้</span>';
-        document.getElementById('dash-rx-rate').innerHTML=visitsOk&&a.bags?`<strong>${(100*a.matched/a.bags).toFixed(2)}%</strong><small>อัตราต่อถุงที่ออกเลข (${a.matched}/${a.bags}) · จับคู่ DN วันเดียวกัน · รวมเจาะไม่เต็ม · ไม่ใช่ KPI ยืนยัน</small>`:'<small>อัตรา: ยังไม่มีข้อมูลถุงที่ใช้คำนวณ</small>';
+        document.getElementById('dash-rx-rate').innerHTML=visitsOk&&a.bags?`<strong>${(100*a.matched/a.bags).toFixed(2)}%</strong><small>อัตราต่อถุงที่ออกเลข (${a.matched}/${a.bags}) · จับคู่ DN วันเดียวกัน · รวมเจาะไม่เต็ม/เจาะไม่ได้ที่ออกเลขถุง · ไม่ใช่ KPI ยืนยัน</small>`:'<small>อัตรา: ยังไม่มีข้อมูลถุงที่ใช้คำนวณ</small>';
         status.textContent=date+' · นับรายไม่ซ้ำในยอดรวม';reactionDashRenderedKey=key;content.hidden=false;
       } catch(err){if(seq===reactionDashSeq&&token===currentToken){status.textContent=content.hidden?'โหลด Donor Reaction ไม่สำเร็จ กรุณากดรีเฟรช':'อัปเดตไม่สำเร็จ · แสดงข้อมูลล่าสุดที่โหลดได้';console.warn('reaction dashboard',err);}}
     }
@@ -5679,13 +5680,23 @@ Donor ID: ${res.donorId || "รอเติมจาก AI-LIS"}
       let unspecifiedGroup = 0;
       let collectedTotal = 0;
       const undercollectedCounts = {'Whole Blood':0, 'Platelet (SDP)':0};
+      const failedCounts = {'Whole Blood':0, 'Platelet (SDP)':0};
+      const seenFailedDn = new Set();
+      let unknownOutcomeKind=0;
+      const failedBagKeys=new Set(data.filter(r=>r.status==='ผ่าน'&&r.collectionStatus==='failed'&&rowHasBag(r)).map(r=>String(r.bag).trim().toUpperCase()));
       for (const row of data) {
-        if (row.status !== 'ผ่าน' || !rowHasBag(row)) continue;
-        const bag = String(row.bag || '').trim().toUpperCase();
-        if (!bag || seenBags.has(bag)) continue;
-        seenBags.add(bag);
+        if (row.status !== 'ผ่าน') continue;
         const kind = String(row.donationKind || '').trim();
-        if(row.collectionStatus==='undercollected' && Object.hasOwn(undercollectedCounts,kind)) { undercollectedCounts[kind]++; continue; }
+        if (row.collectionStatus==='failed') {
+          const dn=String(row.dn||'').trim();
+          if(dn&&!seenFailedDn.has(dn)){seenFailedDn.add(dn);if(Object.hasOwn(failedCounts,kind))failedCounts[kind]++;else unknownOutcomeKind++;}
+          continue;
+        }
+        if (!rowHasBag(row)) continue;
+        const bag = String(row.bag || '').trim().toUpperCase();
+        if (!bag || seenBags.has(bag)||failedBagKeys.has(bag)) continue;
+        seenBags.add(bag);
+        if(row.collectionStatus==='undercollected') { if(Object.hasOwn(undercollectedCounts,kind))undercollectedCounts[kind]++;else unknownOutcomeKind++;continue; }
         collectedTotal++;
         const bucket = buckets[kind];
         if (!bucket) { unspecifiedKind++; continue; }
@@ -5699,6 +5710,7 @@ Donor ID: ${res.donorId || "รอเติมจาก AI-LIS"}
       if(underEl) underEl.textContent=undercollectedCounts['Whole Blood'];
       const sdpUnderEl = document.getElementById('dash-sdp-undercollection');
       if(sdpUnderEl) sdpUnderEl.textContent=undercollectedCounts['Platelet (SDP)'];
+      for(const [kind,prefix] of [['Whole Blood','wb'],['Platelet (SDP)','sdp']]){const el=document.getElementById('dash-'+prefix+'-failed');if(el)el.textContent=failedCounts[kind];}
       const totalEl2 = document.getElementById('dash-blood-total');
       if (totalEl2) totalEl2.textContent = collectedTotal;
       for (const [kind, prefix] of [['Whole Blood','wb'],['Platelet (SDP)','sdp']]) {
@@ -5717,8 +5729,8 @@ Donor ID: ${res.donorId || "รอเติมจาก AI-LIS"}
       }
       const note = document.getElementById('dash-blood-note');
       if (note) {
-        note.hidden = !unspecifiedKind;
-        note.textContent = unspecifiedKind ? `ยังไม่ระบุประเภทการบริจาค ${unspecifiedKind} รายการ (รวมในยอดทั้งหมด)` : '';
+        note.hidden = !(unspecifiedKind||unknownOutcomeKind);
+        note.textContent = [unspecifiedKind?`ไม่ระบุประเภทผลิตภัณฑ์ ${unspecifiedKind} รายการ (รวมในยอดทั้งหมด)`:'',unknownOutcomeKind?`ผลเจาะไม่สำเร็จที่ไม่ระบุประเภท ${unknownOutcomeKind} ราย (ไม่รวมยอดผลิตภัณฑ์)`:''].filter(Boolean).join(' · ');
       }
     }
 
@@ -6172,7 +6184,8 @@ async function adminResetPassword(username, fullName) {
               <strong class="text-primary">${escapeHtml(row.bag || "-")}</strong>
               ${row.bagLot ? `<div class="small text-muted mt-1">Lot: ${escapeHtml(row.bagLot)}</div>` : ``}
               ${row.donationKind ? `<div class="small mt-1">${escapeHtml(row.donationKind)}</div>` : `<div class="small text-muted mt-1">ยังไม่ระบุประเภทการบริจาค</div>`}
-              ${row.collectionStatus==='undercollected' ? `<div class="small mt-1 fw-bold text-warning-emphasis">เจาะไม่เต็มถุง · แยกจากยอดปกติของผลิตภัณฑ์</div>` : ''}
+              ${row.collectionStatus==='undercollected' ? `<div class="small mt-1 fw-bold text-warning-emphasis">เจาะไม่เต็มถุง</div>` : row.collectionStatus==='failed' ? `<div class="small mt-1 fw-bold text-danger">เจาะไม่ได้</div>` : ''}
+              ${row.labSubmission==='not_sent' ? '<div class="small text-danger">ไม่ส่งตรวจ</div>' : row.labSubmission==='sent' ? '<div class="small text-success">ส่งตรวจ</div>' : ''}
             </td>
             <td>${buildActionButtons(row, rowStr, disableScreen)}</td>
           </tr>`;
@@ -6180,6 +6193,12 @@ async function adminResetPassword(username, fullName) {
       tbody.innerHTML = html;
     }
 
+    function markDashboardUnavailable(message) {
+      for(const id of ['dash-total','dash-pass','dash-fail','dash-pending','dash-blood-total',...['wb','sdp'].flatMap(p=>['total','a','b','o','ab','undercollection','failed'].map(k=>'dash-'+p+'-'+k))]) {
+        const n=document.getElementById(id);if(n)n.textContent='—';
+      }
+      const note=document.getElementById('dash-blood-note');if(note){note.hidden=false;note.textContent='โหลดข้อมูลไม่สำเร็จ · '+String(message||'กรุณาลองใหม่');}
+    }
     async function loadTable(force = false) {
       let dateInput = document.getElementById('table-date')?.value || getLocalDateInputValue();
       const dnQuery = (document.getElementById('dn-search')?.value || "").trim().toLowerCase();
@@ -6195,6 +6214,7 @@ async function adminResetPassword(username, fullName) {
         let data = await getVisitDataFast(dateInput, force);
         if (seq !== visitLoadSeq) return;
         if (data && data.status === "error") {
+          markDashboardUnavailable(data.message);
           tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger">' + escapeHtml(data.message || "เกิดข้อผิดพลาด") + '</td></tr>';
           return;
         }
@@ -6203,6 +6223,7 @@ async function adminResetPassword(username, fullName) {
         renderVisitTable(data || [], dateInput, dnQuery);
       } catch (err) {
         console.error("loadTable error =", err);
+        markDashboardUnavailable(err.message||err);
         if (!cached) tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger">เกิดข้อผิดพลาด: ' + escapeHtml(err.message || err) + '</td></tr>';
       } finally {
         setButtonBusy("search-btn", false);
@@ -6786,12 +6807,14 @@ function getVisitFullAddress(row = {}) {
     }
     function openDonationMetadataEditor(encodedRow){
       const row=JSON.parse(decodeURIComponent(encodedRow));
+      if(!['admin','sup_manager','manager','staff'].includes(currentUser?.role)){showSuccessPopup('ไม่มีสิทธิ์','บัญชีนี้ไม่มีสิทธิ์แก้ไขผลการเจาะ');return;}
       if(row.source==='lis-import'){showSuccessPopup('ไม่รองรับ','รายการนำเข้าจาก AI-LIS อย่างเดียวต้องแก้จากระบบต้นทาง');return;}
       donationMetadataEditingRow=row;
       document.getElementById('dm-dn-label').textContent=`DN ${row.dn} · ${row.name||''}`;
       document.getElementById('dm-kind').value=['Whole Blood','Platelet (SDP)'].includes(row.donationKind)?row.donationKind:'';
       document.getElementById('dm-lot').value=row.bagLot||'';
       document.getElementById('dm-collection').value=row.collectionStatus||'';
+      document.getElementById('dm-lab').value=row.labSubmission||'';
       document.getElementById('dm-reason').value='';
       bootstrap.Modal.getOrCreateInstance(document.getElementById('donationMetadataModal')).show();
     }
@@ -6801,15 +6824,19 @@ function getVisitFullAddress(row = {}) {
       const bagLot=document.getElementById('dm-lot').value.trim();
       const reason=document.getElementById('dm-reason').value.trim();
       const collectionStatus=document.getElementById('dm-collection').value;
+      const labSubmission=document.getElementById('dm-lab').value;
+      if((collectionStatus||labSubmission)&&row.status!=='ผ่าน'){showSuccessPopup('ข้อมูลไม่ถูกต้อง','ต้องผ่านคัดกรองก่อนระบุผลการเจาะหรือการส่งตรวจ');return;}
+      if(collectionStatus==='failed'&&!labSubmission){showSuccessPopup('ข้อมูลไม่ครบ','เจาะไม่ได้ต้องระบุการส่งตรวจ');return;}
+      if(['complete','undercollected'].includes(collectionStatus)&&!rowHasBag(row)){showSuccessPopup('ข้อมูลไม่ครบ','ต้องมีเลขถุงสำหรับผลการเจาะที่เลือก');return;}
       
       if(!donationKind){showSuccessPopup('ข้อมูลไม่ครบ','กรุณาเลือก Whole Blood หรือ Platelet (SDP)');return;}
-      if(row.status==='ผ่าน'&&!bagLot){showSuccessPopup('ข้อมูลไม่ครบ','ผู้บริจาคที่ผ่านการคัดกรองต้องมี Bag Lot');return;}
+      if(row.status==='ผ่าน'&&rowHasBag(row)&&!bagLot){showSuccessPopup('ข้อมูลไม่ครบ','ผู้บริจาคที่ผ่านการคัดกรองต้องมี Bag Lot');return;}
       if(reason.length<5){showSuccessPopup('ข้อมูลไม่ครบ','กรุณาระบุเหตุผลอย่างน้อย 5 ตัวอักษร');return;}
-      if(donationKind===row.donationKind&&bagLot===(row.bagLot||'')&&collectionStatus===(row.collectionStatus||'')){showSuccessPopup('ไม่มีการเปลี่ยนแปลง','ข้อมูลใหม่ตรงกับข้อมูลเดิม');return;}
-      if(!confirm(`ยืนยันแก้ไขข้อมูล DN ${row.dn}\nประเภท: ${row.donationKind||'ยังไม่ระบุ'} → ${donationKind}\nBag Lot: ${row.bagLot||'-'} → ${bagLot||'-'}\nผลการเจาะ: ${collectionStatus||'ไม่ระบุ'}\nตรวจสอบข้อมูลจริงก่อนบันทึก`))return;
+      if(donationKind===row.donationKind&&bagLot===(row.bagLot||'')&&collectionStatus===(row.collectionStatus||'')&&labSubmission===(row.labSubmission||'')){showSuccessPopup('ไม่มีการเปลี่ยนแปลง','ข้อมูลใหม่ตรงกับข้อมูลเดิม');return;}
+      if(!confirm(`ยืนยันแก้ไขข้อมูล DN ${row.dn}\nประเภท: ${row.donationKind||'ยังไม่ระบุ'} → ${donationKind}\nBag Lot: ${row.bagLot||'-'} → ${bagLot||'-'}\nผลการเจาะ: ${collectionStatus||'ไม่ระบุ'}\nการส่งตรวจ: ${labSubmission||'ไม่ระบุ'}\nตรวจสอบข้อมูลจริงก่อนบันทึก`))return;
       const button=document.getElementById('dm-save');button.disabled=true;
       try{
-        const res=await apiCall('saveDonationMetadataV15690',{data:JSON.stringify({dn:row.dn,donationKind,bagLot,collectionStatus,reason})});
+        const res=await apiCall('saveDonationMetadataV15690',{data:JSON.stringify({dn:row.dn,donationKind,bagLot,collectionStatus,labSubmission,reason})});
         if(res?.status!=='success')throw new Error(res?.message||'บันทึกไม่สำเร็จ');
         bootstrap.Modal.getInstance(document.getElementById('donationMetadataModal'))?.hide();
         if(typeof invalidateVisitCache==='function')invalidateVisitCache();
@@ -6831,7 +6858,7 @@ function getVisitFullAddress(row = {}) {
 
       document.getElementById("vd-dn").innerText = row.dn || "-";
       document.getElementById("vd-bag").innerText = row.bag || "-";
-      document.getElementById("vd-status").innerText = row.status || "รอคัดกรอง";
+      document.getElementById("vd-status").innerText = (row.status || "รอคัดกรอง") + (row.collectionStatus==='failed'?' · เจาะไม่ได้':row.collectionStatus==='undercollected'?' · เจาะไม่เต็ม':'') + (row.labSubmission==='not_sent'?' · ไม่ส่งตรวจ':row.labSubmission==='sent'?' · ส่งตรวจ':'');
       document.getElementById("vd-name").innerText = row.name || "-";
       document.getElementById("vd-identity-label").innerText = row.identityType==='passport' ? "Passport Number / สัญชาติ" : "เลขบัตรประชาชน";
       document.getElementById("vd-identity").innerText = row.identityType==='passport' ? `${row.passportNumber||"-"}${row.nationality?" · "+row.nationality:""}` : (row.idCard||"-");
@@ -7529,7 +7556,7 @@ function getVisitFullAddress(row = {}) {
     window.addEventListener("afterprint", clearPrintPageSize);
     window.addEventListener("afterprint", resetPrintTemplates);
   </script>
-  <script src="js/supabase-history.js?v=15.6.84"></script>
+  <script src="js/supabase-history.js?v=15.6.102"></script>
   <script src="js/legacy-import.js"></script>
 
 <script>
@@ -10242,7 +10269,7 @@ async function saveBagRange(){
 </script>
 
 <script>
-// v15.6.72: LIS Assistant v2.15 is downloaded from the static ZIP on GitHub Pages.
+// v15.6.72: LIS Assistant v2.22 is downloaded from the static ZIP on GitHub Pages.
 async function checkLocalBridgeHealth(url, elementId, label) {
   const el = document.getElementById(elementId);
   if (el) { el.className='tool-status-chip'; el.textContent=label+': กำลังตรวจ...'; }
@@ -10271,8 +10298,8 @@ window.checkDesktopTools=checkDesktopTools;
 
 function downloadLisAssistantBundle() {
   const a = document.createElement('a');
-  a.href = 'CNMI-LIS-Assistant-v2.17-Blood-Group-No-Enter-FULL.zip';
-  a.download = 'CNMI-LIS-Assistant-v2.17-Blood-Group-No-Enter-FULL.zip';
+  a.href = 'CNMI-LIS-Assistant-v2.22-Collection-Safety-FULL.zip';
+  a.download = 'CNMI-LIS-Assistant-v2.22-Collection-Safety-FULL.zip';
   document.body.appendChild(a);
   a.click();
   a.remove();

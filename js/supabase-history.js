@@ -362,18 +362,36 @@ Sero/NAT ${Number(s.donorWithSeroNat||0).toLocaleString()} คน
 ${built.summary.sourceThroughDateThai?`ข้อมูลรายชื่อผู้บริจาคถึง ${built.summary.sourceThroughDateThai}\n`:''}รอบนี้จับคู่คำเตือนไม่ได้ ${Number(built.summary.unmatchedAlertDonorIds||0).toLocaleString()} Donor_ID`);}catch(err){console.error(err);setText('preload-import-status',`นำเข้าไม่สำเร็จ: ${err.message||err}`,'small fw-bold text-danger mt-2');alert(`นำเข้าไม่สำเร็จ\n${err.message||err}`);}finally{if(btn){btn.disabled=false;btn.textContent='อัปเดตฐานกลาง 4 Reports';}}};
   window.clearOnlinePreload=()=>alert('v15 ไม่ล้างฐานกลางจากหน้าเว็บ เพื่อป้องกันการลบข้อมูลผิดพลาด\nให้นำเข้า 4 Reports ชุดใหม่แทน ชุดใหม่จะถูกตั้งเป็น Active อัตโนมัติ');
   function csvEscape(v){const t=String(v??'');return /[",\n\r]/.test(t)?`"${t.replaceAll('"','""')}"`:t;}function downloadCsv(text,filename){const blob=new Blob(['\uFEFF'+text],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}function localYmd(){const d=new Date(),off=d.getTimezoneOffset()*60000;return new Date(d.getTime()-off).toISOString().slice(0,10);}
-  window.exportOnlineLisCsv=async()=>{try{
+  window.exportOnlineLisCsv=async(manualOnly=false)=>{try{
     const date=$('lis-export-date')?.value||$('table-date')?.value||localYmd(),rows=await getVisitDataFast(date,true);
-    if(!Array.isArray(rows)||!rows.length)return alert('ไม่มีข้อมูลของวันที่เลือก');
-    const profiles=await findMany(rows.map(r=>r.identityKey||r.dbIdCard||r.idCard));
+    if(!Array.isArray(rows))throw new Error(rows?.message||'โหลดข้อมูลไม่สำเร็จ');
+    if(!rows.length)return alert('ไม่มีข้อมูลของวันที่เลือก');
+    const needsManual=r=>r.collectionStatus==='failed'||r.labSubmission==='not_sent';
+    const dnKey=r=>String(r.dn||'').trim();
+    const bagKey=r=>{const b=String(r.bag||'').trim().toUpperCase();return b==='-'?'':b;};
+    const heldDn=new Set(rows.filter(needsManual).map(dnKey).filter(Boolean));
+    const heldBag=new Set(rows.filter(needsManual).map(bagKey).filter(Boolean));
+    const hold=r=>needsManual(r)||heldDn.has(dnKey(r))||heldBag.has(bagKey(r));
+    const held=rows.filter(hold);
+    const selected=manualOnly?held:rows.filter(r=>!hold(r));
+    if(!selected.length)return alert(manualOnly?'ไม่มีรายการเจาะไม่ได้ / ไม่ส่งตรวจ':'ไม่มีรายการสำหรับ Assistant · รายการที่ต้องตรวจสอบเอง '+held.length+' ราย');
+    if(!manualOnly&&held.length&&!confirm('แยก '+held.length+' รายที่เจาะไม่ได้ / ไม่ส่งตรวจ หรือมี DN/เลขถุงตรงกับเคสดังกล่าว ออกจาก Assistant CSV กรุณาดาวน์โหลดรายการตรวจสอบเองแยกต่างหาก\nส่งออก '+selected.length+' รายต่อหรือไม่?'))return;
+    const orderedRows=[...selected].sort((a,b)=>{
+      const x=String(a.dn??'').trim(),y=String(b.dn??'').trim();
+      const nx=/^[0-9]+$/.test(x),ny=/^[0-9]+$/.test(y);
+      if(nx!==ny)return nx?-1:1;
+      if(nx){const xx=x.replace(/^0+/,''),yy=y.replace(/^0+/,'');return xx.length-yy.length || (xx<yy?-1:xx>yy?1:0);}
+      return x.localeCompare(y);
+    });
+    const profiles=await findMany(orderedRows.map(r=>r.identityKey||r.dbIdCard||r.idCard));
     const prof=r=>profiles[r.identityKey||r.dbIdCard||r.idCard]||{};
     const cols=[
       ['DN',r=>r.dn],['Identity_Type',r=>r.identityType==='passport'?'PASSPORT':'THAI'],['ID_Card',r=>r.identityType==='passport'?'':r.idCard],['Passport_Number',r=>r.passportNumber||''],['Nationality',r=>r.nationality||''],
       ['Prefix',r=>(prof(r).prefix||r.prefix||'')],['FirstName',r=>(prof(r).fname||r.fname||'')],['LastName',r=>(prof(r).lname||r.lname||'')],['Birthdate',r=>(prof(r).birth||r.birth||'')],['Gender',r=>genderCode(prof(r).gender||r.gender||'')],
       ['Address',r=>(prof(r).addressLine||r.addressLine||prof(r).address||r.address||'')],['Subdistrict',r=>cleanArea(prof(r).subdistrict||r.subdistrict||'','subdistrict')],['District',r=>cleanArea(prof(r).district||r.district||'','district')],['Province',r=>cleanArea(prof(r).province||r.province||'','province')],['Postal_Code',r=>(prof(r).postalCode||r.postalCode||'')],
-      ['Occupation',r=>(r.occupation||prof(r).occupation||'')],['Phone',r=>(prof(r).phone||r.phone||'')],['Email',r=>(prof(r).email||'')],['Weight',r=>r.weight],['BP',r=>r.bp],['Pulse',r=>r.pulse],['Temperature',r=>r.temp],['Hb',r=>r.hb],['Blood_Group',r=>r.group],['Bag_Number',r=>r.bag==='-'?'':r.bag],['Bag_Lot',r=>r.bagLot||''],['Donor_Type',r=>r.type],['Screening_Status',r=>r.status],['Reason',r=>r.reason],['Save_Time',r=>r.saveTime],['C1',r=>r.c1],['C2',r=>r.c2],['E1',r=>r.e1],['E2',r=>r.e2],['Donor_ID',r=>r.donorId||''],['Donation_No',r=>r.donationNo||''],['Visit_Date',r=>date],['Location',r=>r.location||''],['Last_Donation_No',r=>{const raw=String(r.donationNo??'').trim();if(!raw)return'';const n=Number(raw);return Number.isFinite(n)?Math.max(0,n-1):'';}]
+      ['Occupation',r=>(r.occupation||prof(r).occupation||'')],['Phone',r=>(prof(r).phone||r.phone||'')],['Email',r=>(prof(r).email||'')],['Weight',r=>r.weight],['BP',r=>r.bp],['Pulse',r=>r.pulse],['Temperature',r=>r.temp],['Hb',r=>r.hb],['Blood_Group',r=>r.group],['Bag_Number',r=>r.bag==='-'?'':r.bag],['Bag_Lot',r=>r.bagLot||''],['Donor_Type',r=>r.type],['Screening_Status',r=>r.status],['Collection_Status',r=>r.collectionStatus||''],['Lab_Submission',r=>r.labSubmission||''],['Manual_Review',r=>manualOnly?'1':'0'],['Reason',r=>r.reason],['Save_Time',r=>r.saveTime],['C1',r=>r.c1],['C2',r=>r.c2],['E1',r=>r.e1],['E2',r=>r.e2],['Donor_ID',r=>r.donorId||''],['Donation_No',r=>r.donationNo||''],['Visit_Date',r=>date],['Location',r=>r.location||''],['Last_Donation_No',r=>{const raw=String(r.donationNo??'').trim();if(!raw)return'';const n=Number(raw);return Number.isFinite(n)?Math.max(0,n-1):'';}]
     ];
-    downloadCsv(cols.map(c=>csvEscape(c[0])).join(',')+'\r\n'+rows.map(r=>cols.map(c=>csvEscape(c[1](r)??'')).join(',')).join('\r\n'),`CNMI-LIS-${date}.csv`);
+    downloadCsv(cols.map(c=>csvEscape(c[0])).join(',')+'\r\n'+orderedRows.map(r=>cols.map(c=>csvEscape(c[1](r)??'')).join(',')).join('\r\n'),manualOnly?`CNMI-MANUAL-REVIEW-${date}.csv`:`CNMI-LIS-${date}.csv`);
   }catch(err){console.error(err);alert(`ส่งออก LIS CSV ไม่สำเร็จ\n${err.message||err}`);}};
   let debounce=null;document.addEventListener('DOMContentLoaded',()=>{const identityChanged=()=>{clearTimeout(debounce);if(activeAdvanceRegistration)invalidateAdvanceIdentityVerification();clearPanel();window.resetDonorPhotoForIdentityChange?.();const donorEl=$('donor_id'),noEl=$('donation_no');if(donorEl&&donorEl.dataset.userEdited!=='1')donorEl.value='';if(noEl&&noEl.dataset.userEdited!=='1'){noEl.value='0';window.updateDonationNoHint?.();}try{const occ=$('occupation_type');if(occ&&occ.dataset.userEdited!=='1')window.setOccupationUiFromStored?.('',true);}catch{}debounce=setTimeout(()=>lookupFromRegister({fill:true}).catch(console.warn),180);};$('id_card')?.addEventListener('input',identityChanged);$('passport_number')?.addEventListener('input',identityChanged);$('id_card')?.addEventListener('blur',()=>lookupFromRegister({fill:true}).catch(console.warn));$('passport_number')?.addEventListener('blur',()=>lookupFromRegister({fill:true}).catch(console.warn));setTimeout(()=>refreshSummary().catch(()=>{}),500);});
 })();
